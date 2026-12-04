@@ -15,7 +15,6 @@
       --accent: #38bdf8;
       --accent-2: #0284c7;
       --ok: #22c55e;
-      --warn: #f59e0b;
       --err: #ef4444;
       --radius: 14px;
     }
@@ -32,46 +31,72 @@
       max-width: 720px;
       margin: 0 auto 48px;
     }
+
+    /* หน้าล็อกใส่ PIN */
+    .lock-screen {
+      min-height: calc(100vh - 56px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lock-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .lock-icon {
+      font-size: 2.2rem;
+      margin-bottom: 8px;
+    }
+    .lock-card h1 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+    }
+    .lock-card p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .pin-entry {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      font-size: 1.25rem;
+      text-align: center;
+      letter-spacing: 6px;
+      margin-bottom: 12px;
+    }
+    .pin-entry:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* หน้าหลักกรอกข้อมูล */
     header {
       margin-bottom: 14px;
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       gap: 10px;
       flex-wrap: wrap;
     }
     header h1 {
-      margin: 0 0 4px;
+      margin: 0 0 2px;
       font-size: 1.3rem;
       font-weight: 700;
-      letter-spacing: 0.2px;
     }
     header p {
       margin: 0;
       color: var(--muted);
-      font-size: 0.88rem;
-    }
-    .pin-box {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 6px 10px;
-      border-radius: 12px;
-    }
-    .pin-box label {
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--accent);
-      white-space: nowrap;
-    }
-    .pin-box input {
-      width: 84px;
-      padding: 6px 8px;
-      font-size: 0.9rem;
-      text-align: center;
-      letter-spacing: 2px;
+      font-size: 0.86rem;
     }
     .mode-tabs {
       display: grid;
@@ -161,6 +186,7 @@
       margin-top: 12px;
     }
     button.primary {
+      width: 100%;
       flex: 1 1 200px;
       background: linear-gradient(135deg, var(--accent-2), var(--accent));
       color: #061322;
@@ -176,8 +202,8 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 11px 14px;
-      font-size: 0.9rem;
+      padding: 10px 13px;
+      font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
     }
@@ -229,20 +255,41 @@
       font-weight: 600;
     }
     .muted { color: var(--muted); font-size: 0.84rem; }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div class="container">
+  <!-- หน้า 1: หน้าใส่ PIN ก่อนเข้าใช้งาน -->
+  <div class="lock-screen" id="lockScreen">
+    <div class="lock-card">
+      <div class="lock-icon">🔒</div>
+      <h1>CP Field Logger</h1>
+      <p>กรอกรหัส PIN ของทีมเพื่อเข้าสู่หน้าบันทึกข้อมูลภาคสนาม</p>
+      <form id="pinForm">
+        <input
+          id="pinInput"
+          class="pin-entry"
+          type="password"
+          inputmode="numeric"
+          maxlength="8"
+          placeholder="••••"
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="primary" id="unlockBtn">ปลดล็อกเข้าใช้งาน</button>
+      </form>
+      <div class="status-box" id="pinStatusBox"></div>
+    </div>
+  </div>
+
+  <!-- หน้า 2: หน้ากรอกค่าและดึงข้อมูลย้อนหลัง -->
+  <div class="container hidden" id="mainApp">
     <header>
       <div>
         <h1>CP Field Logger</h1>
         <p>บันทึกข้อมูลภาคสนาม Cathodic Protection</p>
       </div>
-      <div class="pin-box">
-        <label for="teamPin">🔒 PIN</label>
-        <input id="teamPin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" />
-      </div>
+      <button type="button" class="secondary" id="lockBtn">🔓 ล็อก / เปลี่ยน PIN</button>
     </header>
 
     <!-- ตัวเลือกโหมด -->
@@ -496,12 +543,17 @@
   </div>
 
   <script>
-    // ตั้งค่า Web App URL ของ Google Apps Script ที่ Deploy แล้ว
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxFCy657n-vCxAGyZp1FD-GsVHS_TbD4pa8OSaphyLi8x7wW3XqKxvgiXcqFBCQm3k/exec";
     const BACKUP_KEY = "cp_field_logger_last_backup_v1";
-    const PIN_KEY = "cp_field_logger_team_pin_v1";
+    const SESSION_PIN_KEY = "cp_field_logger_unlocked_pin_v1";
 
     let currentMode = "bondbox";
+    let activePin = sessionStorage.getItem(SESSION_PIN_KEY) || "";
+
+    const lockScreen = document.getElementById("lockScreen");
+    const mainApp = document.getElementById("mainApp");
+    const pinInput = document.getElementById("pinInput");
+    const pinStatusBox = document.getElementById("pinStatusBox");
 
     const modeButtons = document.querySelectorAll(".mode-btn");
     const sections = {
@@ -510,15 +562,91 @@
       pipetosoil: document.getElementById("section-pipetosoil")
     };
 
-    const pinInput = document.getElementById("teamPin");
-    pinInput.value = localStorage.getItem(PIN_KEY) || "";
-    pinInput.addEventListener("input", () => {
-      localStorage.setItem(PIN_KEY, pinInput.value.trim());
+    function showPinStatus(type, msg) {
+      pinStatusBox.className = `status-box show ${type}`;
+      pinStatusBox.textContent = msg;
+    }
+
+    function openMainApp(pin) {
+      activePin = pin;
+      sessionStorage.setItem(SESSION_PIN_KEY, pin);
+      lockScreen.classList.add("hidden");
+      mainApp.classList.remove("hidden");
+    }
+
+    function lockMainApp() {
+      activePin = "";
+      sessionStorage.removeItem(SESSION_PIN_KEY);
+      pinInput.value = "";
+      pinStatusBox.className = "status-box";
+      mainApp.classList.add("hidden");
+      lockScreen.classList.remove("hidden");
+      setTimeout(() => pinInput.focus(), 50);
+    }
+
+    function verifyPinWithServer(pin) {
+      return new Promise((resolve, reject) => {
+        if (!WEB_APP_URL || WEB_APP_URL.startsWith("PUT_YOUR_")) {
+          reject(new Error("ยังไม่ได้ตั้งค่า WEB_APP_URL ในไฟล์ HTML"));
+          return;
+        }
+        const cbName = "cpVerifyPin_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+        const script = document.createElement("script");
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error("หมดเวลาเชื่อมต่อเซิร์ฟเวอร์"));
+        }, 10000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.remove();
+        }
+
+        window[cbName] = function(res) {
+          cleanup();
+          if (res && res.error === "Invalid PIN") {
+            reject(new Error("รหัส PIN ไม่ถูกต้อง"));
+          } else {
+            resolve(true);
+          }
+        };
+
+        script.onerror = function() {
+          cleanup();
+          reject(new Error("ตรวจสอบ PIN ไม่สำเร็จ กรุณาเช็กการ Deploy Web App"));
+        };
+
+        const url = new URL(WEB_APP_URL);
+        url.searchParams.set("pin", pin);
+        url.searchParams.set("verify", "1");
+        url.searchParams.set("callback", cbName);
+        script.src = url.toString();
+        document.body.appendChild(script);
+      });
+    }
+
+    document.getElementById("pinForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pin = pinInput.value.trim();
+      if (!pin) return;
+
+      const btn = document.getElementById("unlockBtn");
+      btn.disabled = true;
+      showPinStatus("info", "กำลังตรวจสอบรหัส PIN...");
+
+      try {
+        await verifyPinWithServer(pin);
+        openMainApp(pin);
+      } catch (err) {
+        showPinStatus("err", err.message);
+        pinInput.select();
+      } finally {
+        btn.disabled = false;
+      }
     });
 
-    function getPin() {
-      return pinInput.value.trim();
-    }
+    document.getElementById("lockBtn").addEventListener("click", lockMainApp);
 
     function setMode(mode) {
       const valid = ["bondbox", "rectifier", "pipetosoil"];
@@ -567,7 +695,7 @@
 
     function collectPayload() {
       const payload = {
-        pin: getPin(),
+        pin: activePin,
         type: currentMode,
         division: document.getElementById("division").value.trim(),
         asset_owner: document.getElementById("asset_owner").value.trim(),
@@ -592,7 +720,8 @@
         throw new Error("ยังไม่ได้ตั้งค่า WEB_APP_URL ในไฟล์ HTML");
       }
       if (!payload.pin) {
-        throw new Error("กรุณากรอกรหัส PIN มุมขวาบนก่อนส่งข้อมูล");
+        lockMainApp();
+        throw new Error("กรุณากรอกรหัส PIN ก่อนส่งข้อมูล");
       }
       localStorage.setItem(BACKUP_KEY, JSON.stringify(payload));
       updateRetryButton();
@@ -623,9 +752,8 @@
         showStatus("err", "ยังไม่ได้ตั้งค่า WEB_APP_URL ในไฟล์ HTML");
         return;
       }
-      const pin = getPin();
-      if (!pin) {
-        showStatus("err", "กรุณากรอกรหัส PIN มุมขวาบนก่อนดึงข้อมูลย้อนหลัง");
+      if (!activePin) {
+        lockMainApp();
         return;
       }
 
@@ -655,7 +783,8 @@
         delete window[cbName];
         script.remove();
         if (res && res.error === "Invalid PIN") {
-          showStatus("err", "รหัส PIN ไม่ถูกต้อง ไม่สามารถดึงข้อมูลย้อนหลังได้");
+          lockMainApp();
+          showPinStatus("err", "รหัส PIN ไม่ถูกต้องหรือหมดสิทธิ์ กรุณากรอก PIN ใหม่");
           return;
         }
         renderPreviousTable(Array.isArray(res) ? res : []);
@@ -668,7 +797,7 @@
       };
 
       const url = new URL(WEB_APP_URL);
-      url.searchParams.set("pin", pin);
+      url.searchParams.set("pin", activePin);
       url.searchParams.set("type", currentMode);
       url.searchParams.set("route_code", routeCode);
       url.searchParams.set(kpKey, kpVal);
@@ -738,7 +867,7 @@
       showStatus("info", "กำลังส่งข้อมูลสำรองล่าสุด...");
       try {
         const saved = JSON.parse(raw);
-        saved.pin = getPin(); // อัปเดตใช้ PIN ปัจจุบันเผื่อเพิ่งแก้รหัส
+        saved.pin = activePin;
         await sendPayload(saved);
         showStatus("ok", "ส่งข้อมูลสำรองล่าสุดสำเร็จแล้ว");
       } catch (err) {
@@ -757,6 +886,12 @@
     applyUrlParams();
     initDefaultPrevMonthYear();
     updateRetryButton();
+
+    if (activePin) {
+      openMainApp(activePin);
+    } else {
+      setTimeout(() => pinInput.focus(), 50);
+    }
   </script>
 </body>
 </html>
