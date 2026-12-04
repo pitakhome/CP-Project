@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CP Field Logger — BondBox | Rectifier | Pipe to Soil</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-2: #0284c7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 14px;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto 48px;
+    }
+    header {
+      margin-bottom: 14px;
+    }
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .mode-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      color: #061322;
+      border-color: transparent;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    label {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 11px;
+      font-size: 0.95rem;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    textarea {
+      min-height: 70px;
+      resize: vertical;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    button.primary {
+      flex: 1 1 200px;
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      color: #061322;
+      font-weight: 700;
+      font-size: 1rem;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .status-box {
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 0.9rem;
+      margin-top: 10px;
+      display: none;
+    }
+    .status-box.show { display: block; }
+    .status-box.ok { background: rgba(34, 197, 94, 0.14); border: 1px solid var(--ok); color: #bbf7d0; }
+    .status-box.err { background: rgba(239, 68, 68, 0.14); border: 1px solid var(--err); color: #fecaca; }
+    .status-box.info { background: rgba(56, 189, 248, 0.14); border: 1px solid var(--accent); color: #bae6fd; }
+
+    .prev-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .prev-controls input[type="number"] {
+      width: 92px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      background: var(--card-2);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>CP Field Logger</h1>
+      <p>บันทึกข้อมูลภาคสนาม Cathodic Protection และเทียบค่าเดือนก่อนหน้า</p>
+    </header>
+
+    <!-- ตัวเลือกโหมด -->
+    <div class="mode-tabs" role="tablist">
+      <button type="button" class="mode-btn active" data-mode="bondbox">BondBox</button>
+      <button type="button" class="mode-btn" data-mode="rectifier">Rectifier</button>
+      <button type="button" class="mode-btn" data-mode="pipetosoil">Pipe to Soil</button>
+    </div>
+
+    <form id="cpForm">
+      <!-- ข้อมูลจุดตรวจร่วม -->
+      <div class="card">
+        <div class="card-title">
+          <span>ข้อมูลจุดตรวจ (Location & Asset)</span>
+          <span class="badge" id="qrBadge">Manual / QR Ready</span>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="division">Division</label>
+            <input id="division" name="division" type="text" placeholder="เช่น TSO / ปท.5" />
+          </div>
+          <div class="field">
+            <label for="asset_owner">Asset Owner</label>
+            <input id="asset_owner" name="asset_owner" type="text" placeholder="เช่น PTT / ผู้ดูแลระบบ" />
+          </div>
+          <div class="field">
+            <label for="route_code">Route Code</label>
+            <input id="route_code" name="route_code" type="text" placeholder="เช่น RC4000" />
+          </div>
+          <div class="field">
+            <label for="route_name">Route Name</label>
+            <input id="route_name" name="route_name" type="text" placeholder="ชื่อเส้นทาง" />
+          </div>
+          <div class="field">
+            <label for="pipeline_name">Pipeline Name</label>
+            <input id="pipeline_name" name="pipeline_name" type="text" placeholder="ชื่อท่อ" />
+          </div>
+          <div class="field">
+            <label for="nick_name">Nick Name</label>
+            <input id="nick_name" name="nick_name" type="text" placeholder="ชื่อเรียกจุดตรวจ" />
+          </div>
+        </div>
+      </div>
+
+      <!-- โหมด 1: BondBox -->
+      <div class="card mode-section" id="section-bondbox">
+        <div class="card-title">
+          <span>ค่าที่วัด — BondBox</span>
+          <span class="badge">19 Cols</span>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="bondbox_kp">Bond Box KP</label>
+            <input id="bondbox_kp" name="bondbox_kp" type="text" inputmode="decimal" placeholder="เช่น 235.900" />
+          </div>
+          <div class="field">
+            <label for="bondbox_type">Type</label>
+            <select id="bondbox_type" name="bondbox_type">
+              <option value="">-- เลือก --</option>
+              <option value="Bonding">Bonding</option>
+              <option value="Drainage">Drainage</option>
+              <option value="Isolation">Isolation</option>
+              <option value="Test Post">Test Post</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="von_ptt">Von PTT (Vdc)</label>
+            <input id="von_ptt" name="von_ptt" type="number" step="any" placeholder="0.000" />
+          </div>
+          <div class="field">
+            <label for="voff_ptt">Voff PTT (Vdc)</label>
+            <input id="voff_ptt" name="voff_ptt" type="number" step="any" placeholder="0.000" />
+          </div>
+          <div class="field">
+            <label for="foreign_pipe">Foreign Pipe</label>
+            <input id="foreign_pipe" name="foreign_pipe" type="text" placeholder="ชื่อท่อร่วม / ท่อข้างเคียง" />
+          </div>
+          <div class="field">
+            <label for="direction">Direction</label>
+            <select id="direction" name="direction">
+              <option value="">-- เลือก --</option>
+              <option value="PTT to Foreign">PTT to Foreign</option>
+              <option value="Foreign to PTT">Foreign to PTT</option>
+              <option value="N/A">N/A</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="von_foreign">Von Foreign (Vdc)</label>
+            <input id="von_foreign" name="von_foreign" type="number" step="any" placeholder="0.000" />
+          </div>
+          <div class="field">
+            <label for="voff_foreign">Voff Foreign (Vdc)</label>
+            <input id="voff_foreign" name="voff_foreign" type="number" step="any" placeholder="0.000" />
+          </div>
+          <div class="field">
+            <label for="current_adc">I (Adc)</label>
+            <input id="current_adc" name="current_adc" type="number" step="any" placeholder="0.000" />
+          </div>
+          <div class="field">
+            <label for="current_aac">I (Aac)</label>
+            <input id="current_aac" name="current_aac" type="number" step="any" placeholder="0.000" />
+          </div>
+          <div class="field">
+            <label for="resistor">Resistor (Ohm)</label>
+            <input id="resistor" name="resistor" type="number" step="any" placeholder="เช่น 0.01" />
+          </div>
+        </div>
+      </div>
+
+      <!-- โหมด 2: Rectifier -->
+      <div class="card mode-section hidden" id="section-rectifier">
+        <div class="card-title">
+          <span>ค่าที่วัด — Rectifier (TR)</span>
+          <span class="badge">17 Cols</span>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="rectifier_kp">Rectifier KP</label>
+            <input id="rectifier_kp" name="rectifier_kp" type="text" inputmode="decimal" placeholder="เช่น 235.900" />
+          </div>
+          <div class="field">
+            <label for="tap_setting">Tap Setting</label>
+            <input id="tap_setting" name="tap_setting" type="text" placeholder="เช่น 10 / Fine-Coarse" />
+          </div>
+          <div class="field">
+            <label for="rectifier_voltage_ac">Rectifier Voltage AC (V)</label>
+            <input id="rectifier_voltage_ac" name="rectifier_voltage_ac" type="number" step="any" placeholder="0.0" />
+          </div>
+          <div class="field">
+            <label for="rectifier_current_ac">Rectifier Current AC (A)</label>
+            <input id="rectifier_current_ac" name="rectifier_current_ac" type="number" step="any" placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label for="rectifier_voltage_dc">Rectifier Voltage DC (V)</label>
+            <input id="rectifier_voltage_dc" name="rectifier_voltage_dc" type="number" step="any" placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label for="rectifier_current_dc">Rectifier Current DC (A)</label>
+            <input id="rectifier_current_dc" name="rectifier_current_dc" type="number" step="any" placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label for="pipe_to_soil_on">P/S Potential ON (V)</label>
+            <input id="pipe_to_soil_on" name="pipe_to_soil_on" type="number" step="any" placeholder="-0.000" />
+          </div>
+          <div class="field">
+            <label for="pipe_to_soil_off">P/S Potential OFF (V)</label>
+            <input id="pipe_to_soil_off" name="pipe_to_soil_off" type="number" step="any" placeholder="-0.000" />
+          </div>
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="rectifier_adjustment">Rectifier Adjustment</label>
+            <input id="rectifier_adjustment" name="rectifier_adjustment" type="text" placeholder="เช่น No adjustment / ปรับ Tap เพิ่ม" />
+          </div>
+        </div>
+      </div>
+
+      <!-- โหมด 3: Pipe to Soil -->
+      <div class="card mode-section hidden" id="section-pipetosoil">
+        <div class="card-title">
+          <span>ค่าที่วัด — Pipe to Soil</span>
+          <span class="badge">16 Cols</span>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="tp_kp">TP KP</label>
+            <input id="tp_kp" name="tp_kp" type="text" inputmode="decimal" placeholder="เช่น 235.900" />
+          </div>
+          <div class="field">
+            <label for="cathodic_protection_system">Cathodic Protection System</label>
+            <select id="cathodic_protection_system" name="cathodic_protection_system">
+              <option value="">-- เลือก --</option>
+              <option value="Impressed Current (ICCP)">Impressed Current (ICCP)</option>
+              <option value="Sacrificial Anode (SACP)">Sacrificial Anode (SACP)</option>
+              <option value="Unprotected">Unprotected</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="reference_electrode">Reference Electrode</label>
+            <select id="reference_electrode" name="reference_electrode">
+              <option value="">-- เลือก --</option>
+              <option value="Cu/CuSO4">Cu/CuSO4</option>
+              <option value="Ag/AgCl">Ag/AgCl</option>
+              <option value="Zn">Zn</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="vac">Vac</label>
+            <input id="vac" name="vac" type="number" step="any" placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label for="ps_on">P/S On (V)</label>
+            <input id="ps_on" name="ps_on" type="number" step="any" placeholder="-0.000" />
+          </div>
+          <div class="field">
+            <label for="ps_off">P/S Off (V)</label>
+            <input id="ps_off" name="ps_off" type="number" step="any" placeholder="-0.000" />
+          </div>
+          <div class="field">
+            <label for="gas_leak">Gas Leak</label>
+            <select id="gas_leak" name="gas_leak">
+              <option value="">-- เลือก --</option>
+              <option value="No Leak">No Leak</option>
+              <option value="Detected">Detected</option>
+              <option value="N/A">N/A</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="soil_condition">Soil Condition</label>
+            <select id="soil_condition" name="soil_condition">
+              <option value="">-- เลือก --</option>
+              <option value="Dry">Dry</option>
+              <option value="Moist">Moist</option>
+              <option value="Wet / Waterlogged">Wet / Waterlogged</option>
+              <option value="Rocky / Concrete">Rocky / Concrete</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Remark & ปุ่มบันทึก -->
+      <div class="card">
+        <div class="field">
+          <label for="remark">Remark (หมายเหตุหน้างาน)</label>
+          <textarea id="remark" name="remark" placeholder="รายละเอียดเพิ่มเติม เช่น สภาพจุดตรวจ หรือสิ่งผิดปกติ"></textarea>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="primary" id="submitBtn">บันทึกข้อมูล</button>
+          <button type="button" class="secondary" id="retryBtn" disabled>ส่งข้อมูลสำรองล่าสุด</button>
+          <button type="button" class="secondary" id="clearReadingsBtn">ล้างค่าที่วัด</button>
+        </div>
+        <div class="status-box" id="statusBox"></div>
+      </div>
+    </form>
+
+    <!-- ดึงข้อมูลเดือนก่อนหน้า -->
+    <div class="card">
+      <div class="card-title">
+        <span>ข้อมูลเดือนก่อนหน้า (History Compare)</span>
+        <span class="badge" id="prevCountBadge">0 records</span>
+      </div>
+      <div class="prev-controls">
+        <label class="muted">เดือน:</label>
+        <input id="prevMonth" type="number" min="1" max="12" />
+        <label class="muted">ปี (ค.ศ.):</label>
+        <input id="prevYear" type="number" min="2000" max="2100" style="width: 108px;" />
+        <button type="button" class="secondary" id="fetchPrevBtn">ดึงข้อมูลย้อนหลัง</button>
+      </div>
+      <div id="prevTableWrap" class="table-wrap">
+        <p class="muted" style="padding: 10px; margin: 0;">กด "ดึงข้อมูลย้อนหลัง" เพื่อดูค่าจากเดือนก่อนหน้าตาม Route Code และ KP</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ตั้งค่า Web App URL ของ Google Apps Script ที่ Deploy แล้ว
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxFCy657n-vCxAGyZp1FD-GsVHS_TbD4pa8OSaphyLi8x7wW3XqKxvgiXcqFBCQm3k/exec";
+    const BACKUP_KEY = "cp_field_logger_last_backup_v1";
+
+    let currentMode = "bondbox";
+
+    const modeButtons = document.querySelectorAll(".mode-btn");
+    const sections = {
+      bondbox: document.getElementById("section-bondbox"),
+      rectifier: document.getElementById("section-rectifier"),
+      pipetosoil: document.getElementById("section-pipetosoil")
+    };
+
+    function setMode(mode) {
+      const valid = ["bondbox", "rectifier", "pipetosoil"];
+      currentMode = valid.includes(mode) ? mode : "bondbox";
+
+      modeButtons.forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === currentMode);
+      });
+      Object.entries(sections).forEach(([key, el]) => {
+        el.classList.toggle("hidden", key !== currentMode);
+      });
+    }
+
+    function applyUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const rawType = (params.get("type") || params.get("mode") || "").toLowerCase();
+      if (rawType === "tr") setMode("rectifier");
+      else if (rawType === "ps" || rawType === "pipe_to_soil") setMode("pipetosoil");
+      else if (rawType) setMode(rawType);
+
+      let hasAnyParam = false;
+      params.forEach((val, key) => {
+        const el = document.getElementById(key) || document.querySelector(`[name="${key}"]`);
+        if (el) {
+          el.value = val;
+          hasAnyParam = true;
+        }
+      });
+
+      const badge = document.getElementById("qrBadge");
+      badge.textContent = hasAnyParam ? "Loaded from QR / URL" : "Manual Entry";
+    }
+
+    function initDefaultPrevMonthYear() {
+      const now = new Date();
+      const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      document.getElementById("prevMonth").value = prev.getMonth() + 1;
+      document.getElementById("prevYear").value = prev.getFullYear();
+    }
+
+    function showStatus(type, msg) {
+      const box = document.getElementById("statusBox");
+      box.className = `status-box show ${type}`;
+      box.textContent = msg;
+    }
+
+    function collectPayload() {
+      const payload = {
+        type: currentMode,
+        division: document.getElementById("division").value.trim(),
+        asset_owner: document.getElementById("asset_owner").value.trim(),
+        route_code: document.getElementById("route_code").value.trim(),
+        route_name: document.getElementById("route_name").value.trim(),
+        pipeline_name: document.getElementById("pipeline_name").value.trim(),
+        nick_name: document.getElementById("nick_name").value.trim(),
+        remark: document.getElementById("remark").value.trim()
+      };
+
+      const activeSection = sections[currentMode];
+      activeSection.querySelectorAll("input, select, textarea").forEach(el => {
+        const key = el.name || el.id;
+        if (key) payload[key] = el.value.trim();
+      });
+
+      return payload;
+    }
+
+    async function sendPayload(payload) {
+      if (!WEB_APP_URL || WEB_APP_URL.startsWith("PUT_YOUR_")) {
+        throw new Error("ยังไม่ได้ตั้งค่า WEB_APP_URL ในไฟล์ HTML");
+      }
+      localStorage.setItem(BACKUP_KEY, JSON.stringify(payload));
+      updateRetryButton();
+
+      // ใช้ no-cors สำหรับ Google Apps Script Web App เพื่อให้ส่งข้อมูลได้โดยไม่ติด CORS preflight
+      await fetch(WEB_APP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+    }
+
+    function clearMeasurementFields() {
+      const activeSection = sections[currentMode];
+      activeSection.querySelectorAll("input, select, textarea").forEach(el => {
+        el.value = "";
+      });
+      document.getElementById("remark").value = "";
+    }
+
+    function updateRetryButton() {
+      const retryBtn = document.getElementById("retryBtn");
+      retryBtn.disabled = !localStorage.getItem(BACKUP_KEY);
+    }
+
+    function fetchPreviousMonthData() {
+      if (!WEB_APP_URL || WEB_APP_URL.startsWith("PUT_YOUR_")) {
+        showStatus("err", "ยังไม่ได้ตั้งค่า WEB_APP_URL ในไฟล์ HTML");
+        return;
+      }
+
+      const routeCode = document.getElementById("route_code").value.trim();
+      const month = document.getElementById("prevMonth").value;
+      const year = document.getElementById("prevYear").value;
+
+      let kpKey = "bondbox_kp";
+      let kpVal = document.getElementById("bondbox_kp").value.trim();
+      if (currentMode === "rectifier") {
+        kpKey = "rectifier_kp";
+        kpVal = document.getElementById("rectifier_kp").value.trim();
+      } else if (currentMode === "pipetosoil") {
+        kpKey = "tp_kp";
+        kpVal = document.getElementById("tp_kp").value.trim();
+      }
+
+      if (!routeCode || !kpVal) {
+        showStatus("info", "กรุณากรอก Route Code และค่า KP ก่อนดึงข้อมูลเดือนก่อนหน้า");
+        return;
+      }
+
+      const cbName = "cpPrevCallback_" + Date.now();
+      const script = document.createElement("script");
+
+      window[cbName] = function(records) {
+        delete window[cbName];
+        script.remove();
+        renderPreviousTable(Array.isArray(records) ? records : []);
+      };
+
+      script.onerror = function() {
+        delete window[cbName];
+        script.remove();
+        showStatus("err", "ดึงข้อมูลเดือนก่อนหน้าไม่สำเร็จ กรุณาตรวจสอบการ Deploy Web App (Anyone)");
+      };
+
+      const url = new URL(WEB_APP_URL);
+      url.searchParams.set("type", currentMode);
+      url.searchParams.set("route_code", routeCode);
+      url.searchParams.set(kpKey, kpVal);
+      url.searchParams.set("month", month);
+      url.searchParams.set("year", year);
+      url.searchParams.set("callback", cbName);
+
+      script.src = url.toString();
+      document.body.appendChild(script);
+    }
+
+    function renderPreviousTable(records) {
+      const wrap = document.getElementById("prevTableWrap");
+      const badge = document.getElementById("prevCountBadge");
+      badge.textContent = `${records.length} records`;
+
+      if (!records.length) {
+        wrap.innerHTML = `<p class="muted" style="padding: 10px; margin: 0;">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</p>`;
+        return;
+      }
+
+      const keys = Object.keys(records[0]);
+      const thead = `<tr>${keys.map(k => `<th>${escapeHtml(k)}</th>`).join("")}</tr>`;
+      const tbody = records
+        .map(row => `<tr>${keys.map(k => `<td>${escapeHtml(String(row[k] ?? "-"))}</td>`).join("")}</tr>`)
+        .join("");
+
+      wrap.innerHTML = `<table><thead>${thead}</thead><tbody>${tbody}</tbody></table>`;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    modeButtons.forEach(btn => {
+      btn.addEventListener("click", () => setMode(btn.dataset.mode));
+    });
+
+    document.getElementById("cpForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      showStatus("info", "กำลังส่งข้อมูลไปยัง Google Sheets...");
+
+      try {
+        const payload = collectPayload();
+        await sendPayload(payload);
+        showStatus("ok", `ส่งข้อมูลโหมด ${currentMode.toUpperCase()} เรียบร้อยแล้ว`);
+        clearMeasurementFields();
+      } catch (err) {
+        showStatus("err", `ส่งข้อมูลไม่สำเร็จ: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("retryBtn").addEventListener("click", async () => {
+      const raw = localStorage.getItem(BACKUP_KEY);
+      if (!raw) return;
+      const retryBtn = document.getElementById("retryBtn");
+      retryBtn.disabled = true;
+      showStatus("info", "กำลังส่งข้อมูลสำรองล่าสุด...");
+      try {
+        await sendPayload(JSON.parse(raw));
+        showStatus("ok", "ส่งข้อมูลสำรองล่าสุดสำเร็จแล้ว");
+      } catch (err) {
+        showStatus("err", `ส่งซ้ำไม่สำเร็จ: ${err.message}`);
+        retryBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("clearReadingsBtn").addEventListener("click", () => {
+      clearMeasurementFields();
+      showStatus("info", "ล้างค่าที่วัดและหมายเหตุเรียบร้อย (คงข้อมูลจุดตรวจไว้)");
+    });
+
+    document.getElementById("fetchPrevBtn").addEventListener("click", fetchPreviousMonthData);
+
+    applyUrlParams();
+    initDefaultPrevMonthYear();
+    updateRetryButton();
+  </script>
+</body>
+</html>
