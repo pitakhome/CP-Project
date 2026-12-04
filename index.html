@@ -34,6 +34,11 @@
     }
     header {
       margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
     }
     header h1 {
       margin: 0 0 4px;
@@ -45,6 +50,28 @@
       margin: 0;
       color: var(--muted);
       font-size: 0.88rem;
+    }
+    .pin-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 12px;
+    }
+    .pin-box label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .pin-box input {
+      width: 84px;
+      padding: 6px 8px;
+      font-size: 0.9rem;
+      text-align: center;
+      letter-spacing: 2px;
     }
     .mode-tabs {
       display: grid;
@@ -98,13 +125,8 @@
       grid-template-columns: repeat(2, 1fr);
       gap: 10px;
     }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
     @media (max-width: 560px) {
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
     }
     .field {
       display: flex;
@@ -213,8 +235,14 @@
 <body>
   <div class="container">
     <header>
-      <h1>CP Field Logger</h1>
-      <p>บันทึกข้อมูลภาคสนาม Cathodic Protection และเทียบค่าเดือนก่อนหน้า</p>
+      <div>
+        <h1>CP Field Logger</h1>
+        <p>บันทึกข้อมูลภาคสนาม Cathodic Protection</p>
+      </div>
+      <div class="pin-box">
+        <label for="teamPin">🔒 PIN</label>
+        <input id="teamPin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" />
+      </div>
     </header>
 
     <!-- ตัวเลือกโหมด -->
@@ -469,8 +497,9 @@
 
   <script>
     // ตั้งค่า Web App URL ของ Google Apps Script ที่ Deploy แล้ว
-    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxFCy657n-vCxAGyZp1FD-GsVHS_TbD4pa8OSaphyLi8x7wW3XqKxvgiXcqFBCQm3k/exec";
+    const WEB_APP_URL = "PUT_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
     const BACKUP_KEY = "cp_field_logger_last_backup_v1";
+    const PIN_KEY = "cp_field_logger_team_pin_v1";
 
     let currentMode = "bondbox";
 
@@ -480,6 +509,16 @@
       rectifier: document.getElementById("section-rectifier"),
       pipetosoil: document.getElementById("section-pipetosoil")
     };
+
+    const pinInput = document.getElementById("teamPin");
+    pinInput.value = localStorage.getItem(PIN_KEY) || "";
+    pinInput.addEventListener("input", () => {
+      localStorage.setItem(PIN_KEY, pinInput.value.trim());
+    });
+
+    function getPin() {
+      return pinInput.value.trim();
+    }
 
     function setMode(mode) {
       const valid = ["bondbox", "rectifier", "pipetosoil"];
@@ -528,6 +567,7 @@
 
     function collectPayload() {
       const payload = {
+        pin: getPin(),
         type: currentMode,
         division: document.getElementById("division").value.trim(),
         asset_owner: document.getElementById("asset_owner").value.trim(),
@@ -551,10 +591,12 @@
       if (!WEB_APP_URL || WEB_APP_URL.startsWith("PUT_YOUR_")) {
         throw new Error("ยังไม่ได้ตั้งค่า WEB_APP_URL ในไฟล์ HTML");
       }
+      if (!payload.pin) {
+        throw new Error("กรุณากรอกรหัส PIN มุมขวาบนก่อนส่งข้อมูล");
+      }
       localStorage.setItem(BACKUP_KEY, JSON.stringify(payload));
       updateRetryButton();
 
-      // ใช้ no-cors สำหรับ Google Apps Script Web App เพื่อให้ส่งข้อมูลได้โดยไม่ติด CORS preflight
       await fetch(WEB_APP_URL, {
         method: "POST",
         mode: "no-cors",
@@ -581,6 +623,11 @@
         showStatus("err", "ยังไม่ได้ตั้งค่า WEB_APP_URL ในไฟล์ HTML");
         return;
       }
+      const pin = getPin();
+      if (!pin) {
+        showStatus("err", "กรุณากรอกรหัส PIN มุมขวาบนก่อนดึงข้อมูลย้อนหลัง");
+        return;
+      }
 
       const routeCode = document.getElementById("route_code").value.trim();
       const month = document.getElementById("prevMonth").value;
@@ -604,19 +651,24 @@
       const cbName = "cpPrevCallback_" + Date.now();
       const script = document.createElement("script");
 
-      window[cbName] = function(records) {
+      window[cbName] = function(res) {
         delete window[cbName];
         script.remove();
-        renderPreviousTable(Array.isArray(records) ? records : []);
+        if (res && res.error === "Invalid PIN") {
+          showStatus("err", "รหัส PIN ไม่ถูกต้อง ไม่สามารถดึงข้อมูลย้อนหลังได้");
+          return;
+        }
+        renderPreviousTable(Array.isArray(res) ? res : []);
       };
 
       script.onerror = function() {
         delete window[cbName];
         script.remove();
-        showStatus("err", "ดึงข้อมูลเดือนก่อนหน้าไม่สำเร็จ กรุณาตรวจสอบการ Deploy Web App (Anyone)");
+        showStatus("err", "ดึงข้อมูลเดือนก่อนหน้าไม่สำเร็จ กรุณาตรวจสอบการ Deploy Web App");
       };
 
       const url = new URL(WEB_APP_URL);
+      url.searchParams.set("pin", pin);
       url.searchParams.set("type", currentMode);
       url.searchParams.set("route_code", routeCode);
       url.searchParams.set(kpKey, kpVal);
@@ -685,7 +737,9 @@
       retryBtn.disabled = true;
       showStatus("info", "กำลังส่งข้อมูลสำรองล่าสุด...");
       try {
-        await sendPayload(JSON.parse(raw));
+        const saved = JSON.parse(raw);
+        saved.pin = getPin(); // อัปเดตใช้ PIN ปัจจุบันเผื่อเพิ่งแก้รหัส
+        await sendPayload(saved);
         showStatus("ok", "ส่งข้อมูลสำรองล่าสุดสำเร็จแล้ว");
       } catch (err) {
         showStatus("err", `ส่งซ้ำไม่สำเร็จ: ${err.message}`);
