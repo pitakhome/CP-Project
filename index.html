@@ -179,6 +179,11 @@
       min-height: 70px;
       resize: vertical;
     }
+    .topic-footer {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
     .btn-row {
       display: flex;
       gap: 10px;
@@ -287,12 +292,12 @@
     <header>
       <div>
         <h1>CP Field Logger</h1>
-        <p>บันทึกข้อมูลภาคสนาม Cathodic Protection</p>
+        <p>บันทึกข้อมูลภาคสนาม Cathodic Protection แยกตามหัวข้อ</p>
       </div>
       <button type="button" class="secondary" id="lockBtn">🔓 ล็อก / เปลี่ยน PIN</button>
     </header>
 
-    <!-- ตัวเลือกโหมด -->
+    <!-- ตัวเลือกโหมด / หัวข้อ -->
     <div class="mode-tabs" role="tablist">
       <button type="button" class="mode-btn active" data-mode="bondbox">BondBox</button>
       <button type="button" class="mode-btn" data-mode="rectifier">Rectifier</button>
@@ -309,11 +314,11 @@
         <div class="grid-2">
           <div class="field">
             <label for="division">Division</label>
-            <input id="division" name="division" type="text" placeholder="เช่น TSO / ปท.5" />
+            <input id="division" name="division" type="text" placeholder="เช่น Region 5" />
           </div>
           <div class="field">
             <label for="asset_owner">Asset Owner</label>
-            <input id="asset_owner" name="asset_owner" type="text" placeholder="เช่น PTT / ผู้ดูแลระบบ" />
+            <input id="asset_owner" name="asset_owner" type="text" placeholder="เช่น TSO" />
           </div>
           <div class="field">
             <label for="route_code">Route Code</label>
@@ -334,21 +339,23 @@
         </div>
       </div>
 
-      <!-- โหมด 1: BondBox -->
-      <div class="card mode-section" id="section-bondbox">
+      <!-- หัวข้อ 1: BondBox -->
+      <div class="card mode-section" id="section-bondbox" data-topic="bondbox">
         <div class="card-title">
-          <span>ค่าที่วัด — BondBox</span>
-          <span class="badge">19 Cols</span>
+          <span>หัวข้อบันทึก — BondBox</span>
+          <span class="badge">Sheet: BondBox (19 Cols)</span>
         </div>
         <div class="grid-2">
           <div class="field">
             <label for="bondbox_kp">Bond Box KP</label>
-            <input id="bondbox_kp" name="bondbox_kp" type="text" inputmode="decimal" placeholder="เช่น 235.900" />
+            <input id="bondbox_kp" name="bondbox_kp" type="text" inputmode="decimal" placeholder="เช่น 0.196 หรือ 232.012" />
           </div>
           <div class="field">
             <label for="bondbox_type">Type</label>
             <select id="bondbox_type" name="bondbox_type">
               <option value="">-- เลือก --</option>
+              <option value="Direct">Direct</option>
+              <option value="Resistor">Resistor</option>
               <option value="Bonding">Bonding</option>
               <option value="Drainage">Drainage</option>
               <option value="Isolation">Isolation</option>
@@ -357,7 +364,7 @@
           </div>
           <div class="field">
             <label for="von_ptt">Von PTT (Vdc)</label>
-            <input id="von_ptt" name="von_ptt" type="number" step="any" placeholder="0.000" />
+            <input id="von_ptt" name="von_ptt" type="number" step="any" placeholder="-1.250" />
           </div>
           <div class="field">
             <label for="voff_ptt">Voff PTT (Vdc)</label>
@@ -365,12 +372,14 @@
           </div>
           <div class="field">
             <label for="foreign_pipe">Foreign Pipe</label>
-            <input id="foreign_pipe" name="foreign_pipe" type="text" placeholder="ชื่อท่อร่วม / ท่อข้างเคียง" />
+            <input id="foreign_pipe" name="foreign_pipe" type="text" placeholder="เช่น RC4000 / Water / KTW" />
           </div>
           <div class="field">
             <label for="direction">Direction</label>
             <select id="direction" name="direction">
               <option value="">-- เลือก --</option>
+              <option value="in">in</option>
+              <option value="out">out</option>
               <option value="PTT to Foreign">PTT to Foreign</option>
               <option value="Foreign to PTT">Foreign to PTT</option>
               <option value="N/A">N/A</option>
@@ -378,7 +387,7 @@
           </div>
           <div class="field">
             <label for="von_foreign">Von Foreign (Vdc)</label>
-            <input id="von_foreign" name="von_foreign" type="number" step="any" placeholder="0.000" />
+            <input id="von_foreign" name="von_foreign" type="number" step="any" placeholder="-1.250" />
           </div>
           <div class="field">
             <label for="voff_foreign">Voff Foreign (Vdc)</label>
@@ -386,41 +395,51 @@
           </div>
           <div class="field">
             <label for="current_adc">I (Adc)</label>
-            <input id="current_adc" name="current_adc" type="number" step="any" placeholder="0.000" />
+            <input id="current_adc" name="current_adc" type="number" step="any" placeholder="0.00" />
           </div>
           <div class="field">
             <label for="current_aac">I (Aac)</label>
-            <input id="current_aac" name="current_aac" type="number" step="any" placeholder="0.000" />
+            <input id="current_aac" name="current_aac" type="number" step="any" placeholder="0.00" />
           </div>
           <div class="field">
             <label for="resistor">Resistor (Ohm)</label>
             <input id="resistor" name="resistor" type="number" step="any" placeholder="เช่น 0.01" />
           </div>
         </div>
+        <div class="topic-footer">
+          <div class="field">
+            <label for="remark_bondbox">Remark (หมายเหตุเฉพาะหัวข้อ BondBox)</label>
+            <textarea id="remark_bondbox" class="topic-remark" placeholder="รายละเอียดเพิ่มเติมของจุด BondBox"></textarea>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="primary topic-submit" data-topic="bondbox">บันทึกข้อมูล BondBox</button>
+            <button type="button" class="secondary clear-topic-btn" data-topic="bondbox">ล้างค่า BondBox</button>
+          </div>
+        </div>
       </div>
 
-      <!-- โหมด 2: Rectifier -->
-      <div class="card mode-section hidden" id="section-rectifier">
+      <!-- หัวข้อ 2: Rectifier -->
+      <div class="card mode-section hidden" id="section-rectifier" data-topic="rectifier">
         <div class="card-title">
-          <span>ค่าที่วัด — Rectifier (TR)</span>
-          <span class="badge">17 Cols</span>
+          <span>หัวข้อบันทึก — Rectifier (TR)</span>
+          <span class="badge">Sheet: Rectifier (17 Cols)</span>
         </div>
         <div class="grid-2">
           <div class="field">
             <label for="rectifier_kp">Rectifier KP</label>
-            <input id="rectifier_kp" name="rectifier_kp" type="text" inputmode="decimal" placeholder="เช่น 235.900" />
+            <input id="rectifier_kp" name="rectifier_kp" type="text" placeholder="เช่น 192.315 หรือ 0+000" />
           </div>
           <div class="field">
             <label for="tap_setting">Tap Setting</label>
-            <input id="tap_setting" name="tap_setting" type="text" placeholder="เช่น 10 / Fine-Coarse" />
+            <input id="tap_setting" name="tap_setting" type="text" placeholder="เช่น C1 , F1 หรือ N/A" />
           </div>
           <div class="field">
             <label for="rectifier_voltage_ac">Rectifier Voltage AC (V)</label>
-            <input id="rectifier_voltage_ac" name="rectifier_voltage_ac" type="number" step="any" placeholder="0.0" />
+            <input id="rectifier_voltage_ac" name="rectifier_voltage_ac" type="number" step="any" placeholder="230.0" />
           </div>
           <div class="field">
             <label for="rectifier_current_ac">Rectifier Current AC (A)</label>
-            <input id="rectifier_current_ac" name="rectifier_current_ac" type="number" step="any" placeholder="0.00" />
+            <input id="rectifier_current_ac" name="rectifier_current_ac" type="number" step="any" placeholder="0.50" />
           </div>
           <div class="field">
             <label for="rectifier_voltage_dc">Rectifier Voltage DC (V)</label>
@@ -432,34 +451,46 @@
           </div>
           <div class="field">
             <label for="pipe_to_soil_on">P/S Potential ON (V)</label>
-            <input id="pipe_to_soil_on" name="pipe_to_soil_on" type="number" step="any" placeholder="-0.000" />
+            <input id="pipe_to_soil_on" name="pipe_to_soil_on" type="number" step="any" placeholder="-1.350" />
           </div>
           <div class="field">
             <label for="pipe_to_soil_off">P/S Potential OFF (V)</label>
-            <input id="pipe_to_soil_off" name="pipe_to_soil_off" type="number" step="any" placeholder="-0.000" />
+            <input id="pipe_to_soil_off" name="pipe_to_soil_off" type="number" step="any" placeholder="-1.200" />
           </div>
           <div class="field" style="grid-column: 1 / -1;">
             <label for="rectifier_adjustment">Rectifier Adjustment</label>
             <input id="rectifier_adjustment" name="rectifier_adjustment" type="text" placeholder="เช่น No adjustment / ปรับ Tap เพิ่ม" />
           </div>
         </div>
+        <div class="topic-footer">
+          <div class="field">
+            <label for="remark_rectifier">Remark (หมายเหตุเฉพาะหัวข้อ Rectifier)</label>
+            <textarea id="remark_rectifier" class="topic-remark" placeholder="รายละเอียดเพิ่มเติมของจุด Rectifier"></textarea>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="primary topic-submit" data-topic="rectifier">บันทึกข้อมูล Rectifier</button>
+            <button type="button" class="secondary clear-topic-btn" data-topic="rectifier">ล้างค่า Rectifier</button>
+          </div>
+        </div>
       </div>
 
-      <!-- โหมด 3: Pipe to Soil -->
-      <div class="card mode-section hidden" id="section-pipetosoil">
+      <!-- หัวข้อ 3: Pipe to Soil -->
+      <div class="card mode-section hidden" id="section-pipetosoil" data-topic="pipetosoil">
         <div class="card-title">
-          <span>ค่าที่วัด — Pipe to Soil</span>
-          <span class="badge">16 Cols</span>
+          <span>หัวข้อบันทึก — Pipe to Soil</span>
+          <span class="badge">Sheet: pipe to soil (16 Cols)</span>
         </div>
         <div class="grid-2">
           <div class="field">
             <label for="tp_kp">TP KP</label>
-            <input id="tp_kp" name="tp_kp" type="text" inputmode="decimal" placeholder="เช่น 235.900" />
+            <input id="tp_kp" name="tp_kp" type="text" placeholder="เช่น 177.913" />
           </div>
           <div class="field">
-            <label for="cathodic_protection_system">Cathodic Protection System</label>
+            <label for="cathodic_protection_system">CP System</label>
             <select id="cathodic_protection_system" name="cathodic_protection_system">
               <option value="">-- เลือก --</option>
+              <option value="SACP">SACP</option>
+              <option value="ICCP">ICCP</option>
               <option value="Impressed Current (ICCP)">Impressed Current (ICCP)</option>
               <option value="Sacrificial Anode (SACP)">Sacrificial Anode (SACP)</option>
               <option value="Unprotected">Unprotected</option>
@@ -469,27 +500,34 @@
             <label for="reference_electrode">Reference Electrode</label>
             <select id="reference_electrode" name="reference_electrode">
               <option value="">-- เลือก --</option>
+              <option value="Cu/CuSo4">Cu/CuSo4</option>
               <option value="Cu/CuSO4">Cu/CuSO4</option>
               <option value="Ag/AgCl">Ag/AgCl</option>
               <option value="Zn">Zn</option>
             </select>
           </div>
           <div class="field">
-            <label for="vac">Vac</label>
-            <input id="vac" name="vac" type="number" step="any" placeholder="0.00" />
+            <label for="vac">AC (V)</label>
+            <input id="vac" name="vac" type="number" step="any" placeholder="0.163" />
           </div>
           <div class="field">
             <label for="ps_on">P/S On (V)</label>
-            <input id="ps_on" name="ps_on" type="number" step="any" placeholder="-0.000" />
+            <input id="ps_on" name="ps_on" type="number" step="any" placeholder="-1.276" />
           </div>
           <div class="field">
             <label for="ps_off">P/S Off (V)</label>
-            <input id="ps_off" name="ps_off" type="number" step="any" placeholder="-0.000" />
+            <input id="ps_off" name="ps_off" type="number" step="any" placeholder="-1.212" />
           </div>
           <div class="field">
-            <label for="gas_leak">Gas Leak</label>
+            <label for="gas_leak">Gas Leak (%LEL)</label>
             <select id="gas_leak" name="gas_leak">
               <option value="">-- เลือก --</option>
+              <option value="0 %">0 %</option>
+              <option value="1 %">1 %</option>
+              <option value="2 %">2 %</option>
+              <option value="3 %">3 %</option>
+              <option value="4 %">4 %</option>
+              <option value="5 %">5 %</option>
               <option value="No Leak">No Leak</option>
               <option value="Detected">Detected</option>
               <option value="N/A">N/A</option>
@@ -499,6 +537,12 @@
             <label for="soil_condition">Soil Condition</label>
             <select id="soil_condition" name="soil_condition">
               <option value="">-- เลือก --</option>
+              <option value="W = ดินเปียก/น้ำ">W = ดินเปียก/น้ำ</option>
+              <option value="D = ดินแห้ง">D = ดินแห้ง</option>
+              <option value="RC">RC</option>
+              <option value="RC = ถนน Concrete">RC = ถนน Concrete</option>
+              <option value="RA = ถนนลาดยาง">RA = ถนนลาดยาง</option>
+              <option value="RL = ถนนลูกรัง">RL = ถนนลูกรัง</option>
               <option value="Dry">Dry</option>
               <option value="Moist">Moist</option>
               <option value="Wet / Waterlogged">Wet / Waterlogged</option>
@@ -506,18 +550,22 @@
             </select>
           </div>
         </div>
+        <div class="topic-footer">
+          <div class="field">
+            <label for="remark_pipetosoil">Remark (หมายเหตุเฉพาะหัวข้อ Pipe to Soil)</label>
+            <textarea id="remark_pipetosoil" class="topic-remark" placeholder="รายละเอียดเพิ่มเติมของจุด Pipe to Soil"></textarea>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="primary topic-submit" data-topic="pipetosoil">บันทึกข้อมูล Pipe to Soil</button>
+            <button type="button" class="secondary clear-topic-btn" data-topic="pipetosoil">ล้างค่า Pipe to Soil</button>
+          </div>
+        </div>
       </div>
 
-      <!-- Remark & ปุ่มบันทึก -->
+      <!-- สถานะการบันทึก & ปุ่มสำรอง -->
       <div class="card">
-        <div class="field">
-          <label for="remark">Remark (หมายเหตุหน้างาน)</label>
-          <textarea id="remark" name="remark" placeholder="รายละเอียดเพิ่มเติม เช่น สภาพจุดตรวจ หรือสิ่งผิดปกติ"></textarea>
-        </div>
-        <div class="btn-row">
-          <button type="submit" class="primary" id="submitBtn">บันทึกข้อมูล</button>
+        <div class="btn-row" style="margin-top: 0;">
           <button type="button" class="secondary" id="retryBtn" disabled>ส่งข้อมูลสำรองล่าสุด</button>
-          <button type="button" class="secondary" id="clearReadingsBtn">ล้างค่าที่วัด</button>
         </div>
         <div class="status-box" id="statusBox"></div>
       </div>
@@ -693,21 +741,28 @@
       box.textContent = msg;
     }
 
-    function collectPayload() {
+    function getTopicRemark(topic) {
+      const el = document.getElementById(`remark_${topic}`);
+      return el ? el.value.trim() : "";
+    }
+
+    function collectPayloadForTopic(topic) {
+      const targetTopic = ["bondbox", "rectifier", "pipetosoil"].includes(topic) ? topic : currentMode;
       const payload = {
         pin: activePin,
-        type: currentMode,
+        type: targetTopic,
         division: document.getElementById("division").value.trim(),
         asset_owner: document.getElementById("asset_owner").value.trim(),
         route_code: document.getElementById("route_code").value.trim(),
         route_name: document.getElementById("route_name").value.trim(),
         pipeline_name: document.getElementById("pipeline_name").value.trim(),
         nick_name: document.getElementById("nick_name").value.trim(),
-        remark: document.getElementById("remark").value.trim()
+        remark: getTopicRemark(targetTopic)
       };
 
-      const activeSection = sections[currentMode];
-      activeSection.querySelectorAll("input, select, textarea").forEach(el => {
+      const targetSection = sections[targetTopic];
+      targetSection.querySelectorAll("input, select, textarea").forEach(el => {
+        if (el.classList.contains("topic-remark")) return;
         const key = el.name || el.id;
         if (key) payload[key] = el.value.trim();
       });
@@ -734,12 +789,17 @@
       });
     }
 
-    function clearMeasurementFields() {
-      const activeSection = sections[currentMode];
-      activeSection.querySelectorAll("input, select, textarea").forEach(el => {
+    function clearTopicFields(topic) {
+      const targetTopic = ["bondbox", "rectifier", "pipetosoil"].includes(topic) ? topic : currentMode;
+      const targetSection = sections[targetTopic];
+      targetSection.querySelectorAll("input, select, textarea").forEach(el => {
         el.value = "";
       });
-      document.getElementById("remark").value = "";
+    }
+
+    function setTopicSubmitting(topic, disabled) {
+      const submitBtn = document.querySelector(`.topic-submit[data-topic="${topic}"]`);
+      if (submitBtn) submitBtn.disabled = disabled;
     }
 
     function updateRetryButton() {
@@ -841,22 +901,37 @@
       btn.addEventListener("click", () => setMode(btn.dataset.mode));
     });
 
-    document.getElementById("cpForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("submitBtn");
-      btn.disabled = true;
-      showStatus("info", "กำลังส่งข้อมูลไปยัง Google Sheets...");
+    document.querySelectorAll(".topic-submit").forEach(btn => {
+      btn.addEventListener("click", async (e) => {
+        e.preventDefault();
+        const topic = btn.dataset.topic || currentMode;
+        setMode(topic);
+        setTopicSubmitting(topic, true);
+        showStatus("info", `กำลังส่งข้อมูลหัวข้อ ${topic.toUpperCase()} ไปยัง Google Sheets...`);
 
-      try {
-        const payload = collectPayload();
-        await sendPayload(payload);
-        showStatus("ok", `ส่งข้อมูลโหมด ${currentMode.toUpperCase()} เรียบร้อยแล้ว`);
-        clearMeasurementFields();
-      } catch (err) {
-        showStatus("err", `ส่งข้อมูลไม่สำเร็จ: ${err.message}`);
-      } finally {
-        btn.disabled = false;
-      }
+        try {
+          const payload = collectPayloadForTopic(topic);
+          await sendPayload(payload);
+          showStatus("ok", `ส่งข้อมูลหัวข้อ ${topic.toUpperCase()} เรียบร้อยแล้ว`);
+          clearTopicFields(topic);
+        } catch (err) {
+          showStatus("err", `ส่งข้อมูลไม่สำเร็จ: ${err.message}`);
+        } finally {
+          setTopicSubmitting(topic, false);
+        }
+      });
+    });
+
+    document.querySelectorAll(".clear-topic-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const topic = btn.dataset.topic || currentMode;
+        clearTopicFields(topic);
+        showStatus("info", `ล้างค่าที่วัดของหัวข้อ ${topic.toUpperCase()} เรียบร้อยแล้ว`);
+      });
+    });
+
+    document.getElementById("cpForm").addEventListener("submit", (e) => {
+      e.preventDefault();
     });
 
     document.getElementById("retryBtn").addEventListener("click", async () => {
@@ -874,11 +949,6 @@
         showStatus("err", `ส่งซ้ำไม่สำเร็จ: ${err.message}`);
         retryBtn.disabled = false;
       }
-    });
-
-    document.getElementById("clearReadingsBtn").addEventListener("click", () => {
-      clearMeasurementFields();
-      showStatus("info", "ล้างค่าที่วัดและหมายเหตุเรียบร้อย (คงข้อมูลจุดตรวจไว้)");
     });
 
     document.getElementById("fetchPrevBtn").addEventListener("click", fetchPreviousMonthData);
